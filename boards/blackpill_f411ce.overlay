@@ -1,0 +1,59 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * WeAct Black Pill V2.1 or later. V2.0 routes the flash MISO to PB4 and is
+ * not supported. Keep in step with docs/hardware.md.
+ */
+
+/ {
+	chosen {
+		zephyr,console = &usb_console;
+		zephyr,shell-uart = &usb_console;
+		rfc,flight-log = &flight_log_partition;
+	};
+};
+
+&zephyr_udc0 {
+	usb_console: usb_console {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};
+
+/*
+ * SPI1 is dedicated to the flash soldered on the back of the board. The default
+ * pull-down on PA6 (MISO) matters: without it a board with no flash fitted could
+ * read as permanently busy and hang at boot.
+ */
+&spi1 {
+	cs-gpios = <&gpioa 4 GPIO_ACTIVE_LOW>;
+
+	flight_log_flash: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		/* Conservative for bring-up; raise once measured. */
+		spi-max-frequency = <DT_FREQ_M(24)>;
+		size = <DT_SIZE_M(128)>; /* bits: W25Q128, 16 MiB */
+		jedec-id = [ef 40 18];
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			flight_log_partition: partition@0 {
+				label = "flight-log";
+				reg = <0x0 DT_SIZE_M(16)>;
+			};
+		};
+	};
+};
+
+/* SPI2 carries all sensors. Chip selects: 0 = IMU, 1 = high-g, 2 = baro. */
+&spi2 {
+	pinctrl-0 = <&spi2_sck_pb13 &spi2_miso_pb14 &spi2_mosi_pb15>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpiob 12 GPIO_ACTIVE_LOW>,
+		   <&gpioa 8 GPIO_ACTIVE_LOW>,
+		   <&gpioa 15 GPIO_ACTIVE_LOW>;
+	status = "okay";
+};

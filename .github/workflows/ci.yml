@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    name: Build all targets, test on native_sim
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: rocket-flight-computer
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: zephyrproject-rtos/action-zephyr-setup@v1.0.17
+        with:
+          app-path: rocket-flight-computer
+          toolchains: arm-zephyr-eabi
+
+      - name: Twister
+        run: west twister -T rocket-flight-computer --integration --inline-logs -v
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: twister-logs
+          path: twister-out/**/*.log
+
+  lint-and-tools:
+    name: Formatting and Python tools
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: clang-format
+        run: git ls-files '*.c' '*.h' | xargs uvx clang-format@23.1.8 --dry-run --Werror
+      - name: ruff and pytest
+        working-directory: tools
+        run: |
+          uv run --locked ruff check
+          uv run --locked ruff format --check
+          uv run --locked pytest

@@ -1,0 +1,23 @@
+# West manifest (T2 topology): this repository is both the manifest and the
+# application. See docs/PROJECT.md section 2 for the version policy.
+manifest:
+  version: "1.2"
+
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.1
+      import:
+        # Only what our targets need; keeps the workspace small.
+        name-allowlist:
+          - cmsis
+          - cmsis_6
+          - hal_stm32
+          - picolibc
+
+  self:
+    path: rocket-flight-computer

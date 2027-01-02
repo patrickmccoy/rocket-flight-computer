@@ -66,3 +66,10 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Zephyr and Python
+twister-out*/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/

@@ -4,9 +4,9 @@ Open-source model rocket flight computer framework on [Zephyr RTOS](https://zeph
 
 **This is a passive data logger.** It has no guidance, control, actuator or pyro outputs; recovery is handled by the rocket motor's own ejection charge. See [SCOPE.md](SCOPE.md) for what belongs in this repository and what never does.
 
-> **Status:** planning. The design and implementation plan are in [docs/PROJECT.md](docs/PROJECT.md). No firmware yet.
+> **Status:** skeleton. The firmware builds for every target and boots on the host, with idle threads, a shell and a heartbeat LED. It does not read sensors or log yet, and has not run on real hardware. Plan: [docs/PROJECT.md](docs/PROJECT.md).
 
-## Features (release 1)
+## Planned features (release 1)
 
 - Altitude, vertical velocity and accelerometer-bias estimation (3-state Kalman filter with barometer spike rejection)
 - Flight-phase detection: pad → boost → coast → apogee → descent → landed
@@ -22,17 +22,52 @@ Open-source model rocket flight computer framework on [Zephyr RTOS](https://zeph
 | NUCLEO-F303K8 / NUCLEO-F411RE | `nucleo_f303k8` / `nucleo_f411re` | Bench and debug boards |
 | NUCLEO-H723ZG | `nucleo_h723zg` | Hardware-in-the-loop playback host |
 
-Sensors: Bosch BMP388 barometer, ADXL375 high-g accelerometer, 6-DoF IMU (LSM6DSOX or ICM-20948).
+Sensors: Bosch BMP388 barometer, ADXL375 high-g accelerometer, LSM6DSOX 6-DoF IMU.
+
+Shopping list, soldering guide and wiring: [docs/hardware.md](docs/hardware.md).
 
 ## Getting started
 
-Build instructions will land with the first firmware milestone. The workspace will be set up with [west](https://docs.zephyrproject.org/latest/develop/west/index.html):
+You need Python 3.12+, CMake 3.28+, Ninja, and an Arm compiler: either the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) or the [Zephyr SDK](https://docs.zephyrproject.org/latest/develop/toolchains/zephyr_sdk.html). Allow about 3 GB of disk space. West puts Zephyr *beside* this repository, so give the workspace its own folder:
 
 ```sh
-west init -m https://github.com/patrickmccoy/rocket-flight-computer rfc-workspace
-cd rfc-workspace
-west update
-west build -b blackpill_f411ce rocket-flight-computer
+mkdir rfc-workspace && cd rfc-workspace
+git clone https://github.com/patrickmccoy/rocket-flight-computer
+python3 -m venv .venv && source .venv/bin/activate
+pip install west
+west init -l rocket-flight-computer
+west update --narrow -o=--depth=1
+pip install -r zephyr/scripts/requirements-base.txt
+```
+
+For the Arm GNU Toolchain, set these in each new shell (the Zephyr SDK is found automatically):
+
+```sh
+export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb
+export GNUARMEMB_TOOLCHAIN_PATH=/path/to/toolchain   # the folder containing bin/
+```
+
+Build from the workspace folder:
+
+```sh
+west build -p auto -b blackpill_f411ce rocket-flight-computer
+```
+
+### Flashing the Black Pill
+
+Install `dfu-util`. Hold **BOOT0**, press and release **NRST**, then release **BOOT0**, and run:
+
+```sh
+west flash
+```
+
+Press **NRST** if the board does not restart by itself. Open its USB serial port with any terminal program and try `rfc version`, `rfc status` and `rfc flash`.
+
+### Tests
+
+```sh
+rocket-flight-computer/tools/host-tests.sh          # firmware tests in Docker, macOS or Linux
+cd rocket-flight-computer/tools && uv run pytest    # Python tools
 ```
 
 ## Safety

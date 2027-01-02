@@ -39,7 +39,7 @@ Board differences live in `boards/*.overlay` and `boards/*.conf`, never in appli
 
 ## 4. Hardware
 
-Shopping list, flash soldering and wiring: [hardware.md](hardware.md).
+Shopping list, flash soldering, wiring, flight build and test rocket: [hardware.md](hardware.md).
 
 | Item | Purpose | Notes |
 | --- | --- | --- |
@@ -168,7 +168,7 @@ rocket-flight-computer/
 4. **Estimator + state machine.** Implemented and passing host tests against simulated and edge-case profiles.
 5. **HIL.** H723 playback host; bench board passes every profile.
 6. **Ground tests.** Barometer, vibration, battery and power-cut checks pass on the Black Pill.
-7. **First flight.** Small C motor, logger only; flight report in `docs/flights/`.
+7. **First flight.** Estes D12-3, or a C11-3 if the weighed rocket is under its limit (see [hardware.md](hardware.md#which-motor)); logger only; flight report in `docs/flights/`.
 8. **Later (still within scope):** LoRa telemetry downlink, GPS for recovery location.
 
 **Done for release 1:** logs from at least two flights, plots of filtered vs raw barometric altitude, apogee detected within a fraction of a second of the true peak, and all host and HIL tests green.

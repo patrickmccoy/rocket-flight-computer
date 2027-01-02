@@ -24,7 +24,7 @@ Open-source model rocket flight computer framework on [Zephyr RTOS](https://zeph
 
 Sensors: Bosch BMP388 barometer, ADXL375 high-g accelerometer, LSM6DSOX 6-DoF IMU.
 
-Shopping list, soldering guide and wiring: [docs/hardware.md](docs/hardware.md).
+Shopping list, soldering guide, wiring, flight build and test rocket: [docs/hardware.md](docs/hardware.md).
 
 ## Getting started
 

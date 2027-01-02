@@ -1,6 +1,6 @@
-# Hardware: shopping list, flash soldering and prototype wiring
+# Hardware: electronics, flight build and test rocket
 
-Build guide for the prototype logger on a WeAct Black Pill **V2.1 or later**.
+Build guide for the logger on a WeAct Black Pill **V2.1 or later**, from shopping list to a C/D motor test rocket.
 
 > **Status: not yet built.** This comes from schematics, vendor guides and the Zephyr board files, and has not been tested on real hardware. Checks marked ☐ are to be done on the first build. Photos will be added then ([list](#photos-to-add)).
 
@@ -30,7 +30,7 @@ The pin assignments must match [`boards/blackpill_f411ce.overlay`](../boards/bla
 
 | Qty | Part | Notes |
 | --- | --- | --- |
-| 1 | Solderless breadboard, 830 points | Bench only. **Never fly a breadboard**; the flight build is soldered to perfboard. |
+| 1 | Solderless breadboard, 830 points | Bench only. **Never fly a breadboard**; the flight build is soldered to perfboard ([section 5](#5-flight-build-perfboard-and-sled)). |
 | 1 set | Jumper wires and 2.54 mm pin headers | Keep SPI wires under about 10 cm. |
 | 1 | USB-C **data** cable | Charge-only cables do not enumerate. |
 | 1 | ST-Link V2 or V3 (optional) | Debugging over SWD. Flashing works over USB without it. |
@@ -179,7 +179,126 @@ Free for later: A2, A3, B0, B3, B7, B8, B9.
 5. ☐ Buzzer and divider. Compare A1 with half the battery voltage.
 6. ☐ Battery power last, with polarity measured first.
 
-For flight, rebuild on perfboard with soldered joints. Mount the ADXL375 and IMU rigidly, with one axis along the rocket, and record the orientation. The barometer needs a vented bay and shielding from light and direct airflow.
+## 5. Flight build: perfboard and sled
+
+### Which body tube
+
+**Use BT-60 or larger. BT-50 is too small for these parts.**
+
+| Tube | Inside diameter | Room around a 20.8 mm wide Black Pill | Verdict |
+| --- | --- | --- | --- |
+| BT-50 | 24.1 mm | 12 mm in total, above and below | No: the board stack fills it, leaving no space for a battery. The 25.4 mm breakouts do not fit crosswise. Would need a custom PCB. |
+| BT-55 | about 32.6 mm | 25 mm | Possible but cramped; not covered here |
+| **BT-60** | about 40.5 mm | 35 mm | **Recommended** |
+
+Inside diameters for BT-55 and BT-60 are nominal. Measure your tube before cutting.
+
+### Perfboard size
+
+Use **two 30 × 70 mm double-sided perfboards** (2.54 mm pitch, plated holes), a common stock size that needs no cutting. Mount them back to back on a central sled.
+
+| Board | Carries | Space used along the 70 mm |
+| --- | --- | --- |
+| A, controller | Black Pill (52.8 × 20.8 mm), Schottky diode, battery and switch connections | 53 mm |
+| B, sensors | LSM6DSOX, ADXL375 and BMP388, each 25.4 × 17.8 mm, mounted crosswise; buzzer and divider | 54 mm |
+
+```
+   Cross-section in BT-60 (40.5 mm inside)      Side view, about 110 mm long
+
+            .-----------.                        nose ▲
+          /   Black Pill  \                           ┌────────┐
+         |  ═══ board A ═══ |   30 mm wide            │ battery│  strapped and padded
+         | ─────  sled ──── |   about 39 mm wide      ├───┬────┤
+         |  ═══ board B ═══ |   30 mm wide            │ A │ B  │  70 mm boards,
+          \    sensors    /                           │   │    │  one per face
+            '-----------'                             └───┴────┘
+                                                 tail ▼
+```
+
+With 3 mm spacers and a 3 mm sled, each side reaches about 13.5 mm from the centre line. The limit there is 17 mm for the Black Pill and 15.5 mm for the breakouts.
+
+### Extra parts
+
+| Qty | Part |
+| --- | --- |
+| 2 (+1 spare) | 30 × 70 mm double-sided perfboard |
+| 1 | Sled: 3 mm light plywood or a 3D print, 39 × 110 mm; sand to a sliding fit |
+| 8 | M2 nylon screws, nuts and 3 mm spacers |
+| 1 | Small hook-and-loop strap and thin foam for the battery |
+| | 26-28 AWG stranded silicone wire, heat-shrink |
+
+### Assembly
+
+1. Get everything working on the breadboard first (section 4).
+2. Solder the flash to the Black Pill before its headers. Check that the header spacers keep the flash clear of board A.
+3. Solder the Black Pill straight to board A. Sockets add height and can shake loose.
+4. Solder the breakouts to board B **flat and rigid**. Line up one axis of the IMU and the ADXL375 with the long edge of the board, and write down which axis points to the nose and its sign.
+5. Wire as in section 3. Keep the SPI wires between boards short, and anchor every wire near its joint with a dab of hot glue.
+6. Strap the battery at the nose end with foam around it. Use a strap *and* tape: it is the heaviest part and boost pushes it toward the tail. Keep screw tips away from the cell.
+7. Place the switch where a small hole in the tube lets you reach it on the pad.
+8. Repeat the section 4 checks, then shake the sled hard with power on. `rfc status` uptime must not reset.
+9. ☐ Weigh the finished sled with its battery. **Target: 60 g or less**, about the weight of an egg.
+
+## 6. Rocket for C and D motor test flights
+
+> **Do not fly this for data yet.** The firmware does not read sensors or log until later milestones, and the ground tests in milestone 6 come first. You can build the rocket and fly it with a dummy weight now.
+
+### Which kit
+
+| | **Estes Green Eggs (7301): start here** | Apogee Kestrel (05063): step up |
+| --- | --- | --- |
+| Why | Designed to lift an egg, which is about our payload | Long BT-60 bay and a 29 mm mount, for larger motors later |
+| Payload bay | Clear, sized for one or two eggs. Diameter not published: **measure it before cutting the sled** | 9 in (230 mm) BT-60 tube, less the coupler and nose cone shoulder |
+| Size | 23.6 in long, 1.8 in maximum diameter | 33.9 in long, BT-60 |
+| Kit weight | 3.5 oz (99 g) | Not published: weigh it |
+| 24 mm motors | C11-3 or D12-3 with a payload | D12-5 listed (about 825 ft empty), using the included 24 mm adapter |
+| Level | Intermediate | Skill level 3: build one or two simpler rockets first |
+
+Kit links: [Green Eggs](https://estesrockets.com/products/green-eggs), [Kestrel](https://www.apogeerockets.com/Model-Rocket-Kits/Skill-Level-3-Model-Rocket-Kits/Kestrel) ([instructions, PDF](https://www.apogeerockets.com/downloads/PDFs/05063-Kestrel-instructions.pdf)). Check stock before planning around either one.
+
+### Which motor
+
+Estes publishes a maximum liftoff weight for each motor. Liftoff weight includes the rocket, motor, payload, wadding, glue and paint.
+
+| Motor | Maximum liftoff weight | Left for payload in a Green Eggs |
+| --- | --- | --- |
+| C11-3 | 170 g | **About 39 g** (170 − 99 kit − 32 motor), before glue and paint |
+| D12-3 | 396 g | Ample: about 200 g at liftoff with a 60 g payload |
+| D12-5 | 283 g | The 5 s delay suits lighter, faster rockets |
+
+**Plan on the D12-3.** A 60 g sled puts the C11-3 over its limit, even though Estes lists that motor for flying an egg. Use the C11-3 only if your *weighed* total is under 170 g. Use the 24 mm C11, not the smaller 18 mm C6.
+
+### Fitting the flight computer
+
+1. **Build the kit by its own instructions.** Do not change the fins, motor mount or recovery system.
+2. **Keep ejection gas out of the payload bay.** It must be closed at the bottom by a bulkhead with no gaps. Hot gas would damage the electronics and corrupt the pressure reading.
+3. **Drill three vent holes, about 1.6 mm (1/16 in)**, evenly spaced around the bay at the same height. Keep them away from the nose cone joint and anything that sticks out, and deburr them. This follows the common rule of one 1/4 in hole per 100 in³ of bay, split three ways.
+4. **Shade the barometer.** Light can disturb it, and the Green Eggs bay is clear. Use opaque tape or open-cell foam, and do not seal the sensor or cover the vents.
+5. **Pack the sled** with foam at both ends so it cannot slide or rotate. In a bay wider than BT-60, add foam rails at the sides.
+6. **Secure the nose cone to the payload bay** with tape or removable rivets. The rocket must separate *below* the bay, where the parachute is.
+7. **Check the balance** with motor, parachute and payload fitted. A payload near the nose moves the balance point forward, which helps stability. Confirm it is at least one body diameter ahead of the center of pressure, using an [OpenRocket](https://openrocket.info/) model of your rocket.
+
+### Test sequence
+
+1. ☐ **Dummy flight:** same motor, with a weight matching the sled. Confirms stability, delay and a gentle landing.
+2. ☐ **Logger flight:** same rocket, motor and weight, after milestone 6 passes.
+3. ☐ Repeat for the second flight that release 1 requires.
+
+### Launch day
+
+- ☐ Battery charged, and its voltage checked under load
+- ☐ Total liftoff weight measured and under the motor's limit
+- ☐ Vents clear, sled tight, nose cone secured
+- ☐ Fresh recovery wadding; parachute slides out freely
+- ☐ Logger switched on and confirmed running **before** the igniter is connected
+- ☐ Launch rod size matches the kit, in calm wind
+- ☐ After landing: remove the launch key, recover the rocket, download the log, then switch off
+
+Follow the current [NAR Model Rocket Safety Code](https://www.nar.org/safety-information/model-rocket-safety-code/) for site size, distance and wind limits, and see [safety.md](safety.md). Older editions list a minimum site dimension of 400 ft for C and 500 ft for D motors; check the current table.
+
+### Later: larger AeroTech motors
+
+Not covered yet. The BT-60 sled is meant to carry over to the Kestrel, which takes 29 mm motors up to G. That section will need a stronger build, a recheck of mass and stability, and a larger field. High-power rocketry stays outside this project ([SCOPE.md](../SCOPE.md)).
 
 ## Photos to add
 
@@ -190,10 +309,15 @@ Put photos in `docs/images/` and link them from the matching section.
 - [ ] `flash-soldered.jpg`: finished joints
 - [ ] `breadboard-overview.jpg`, `breadboard-sensors.jpg`
 - [ ] `power-wiring.jpg`: switch, diode and divider
-- [ ] `flight-build.jpg`: perfboard version
+- [ ] `flight-board-a.jpg`, `flight-board-b.jpg`: both perfboards
+- [ ] `sled.jpg`, `sled-in-bay.jpg`
+- [ ] `rocket.jpg`: finished rocket, with vent holes visible
 
 ## Sources
 
 - [WeAct Black Pill repository](https://github.com/WeActStudio/WeActStudio.MiniSTM32F4x1): schematics and pinout
 - [Zephyr board page](https://docs.zephyrproject.org/latest/boards/weact/blackpill_f411ce/doc/index.html): V2.0 versus V2.1+ flash routing
+- Motor limits: [C11-3](https://estesrockets.com/products/c11-3-engines), [D12-3](https://estesrockets.com/products/d12-3-engines), [D12-5](https://estesrockets.com/products/d12-5-engines)
+- Vent sizing: [FreeCAD Rocket vent hole calculator](https://reqrefusion.github.io/FreeCAD-Documentation-html/wiki/Rocket_Vent_Hole_Size_Calculator.html)
+- Breakout sizes: Adafruit's published PCB files. The older BMP388 board without STEMMA QT connectors is 21.6 × 16.5 mm
 - Adafruit guides: [BMP388](https://learn.adafruit.com/adafruit-bmp388-bmp390-bmp3xx), [ADXL375](https://learn.adafruit.com/adafruit-adxl375), [LSM6DSOX](https://learn.adafruit.com/lsm6dsox-and-ism330dhc-6-dof-imu)

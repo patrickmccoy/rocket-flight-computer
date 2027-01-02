@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+menu "Flight computer libraries"
+
+config RFC_ESTIMATOR
+	bool "Altitude, velocity and accelerometer-bias estimator"
+
+config RFC_FLIGHT_STATE
+	bool "Flight-phase detection"
+
+config RFC_LOG_FORMAT
+	bool "Flight log record format"
+
+endmenu

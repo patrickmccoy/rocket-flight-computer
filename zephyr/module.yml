@@ -1,0 +1,8 @@
+# Exposes lib/ and include/ to every build in the workspace: the application,
+# the test suites, tools/hil-host and out-of-tree modules.
+name: rfc
+build:
+  cmake: lib
+  kconfig: lib/Kconfig
+  settings:
+    dts_root: .

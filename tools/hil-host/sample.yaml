@@ -1,0 +1,9 @@
+sample:
+  name: HIL playback host
+tests:
+  rfc.hil_host:
+    build_only: true
+    tags: rfc
+    platform_allow: nucleo_h723zg
+    integration_platforms:
+      - nucleo_h723zg

@@ -18,7 +18,7 @@ The framework has **no actuator, pyro or deployment outputs**. Recovery is handl
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| RTOS | Zephyr (pin a release, preferably the current LTS) | Upstream board support for every target; devicetree lets one app run on all of them; `native_sim` + `ztest` + `twister` for host testing |
+| RTOS | Zephyr, pinned to v4.5.1; move to 4.6 LTS (planned for April 2027) once released. The current LTS, 3.7, dates from 2024 | Upstream board support for every target; devicetree lets one app run on all of them; `native_sim` + `ztest` + `twister` for host testing |
 | Repo topology | West "T2": this repo is the manifest repo and the application | `west init -m <this repo>` builds a complete workspace with Zephyr and its modules |
 | Extensibility | Optional **Zephyr modules** in separate repos, pulled in by a separate manifest repo that imports this one | This repo never references, names or depends on any external module; it builds and flies complete on its own |
 | Internal messaging | Zephyr **zbus** channels | Decoupled publish/subscribe between sensors, estimator, state machine, logger and optional modules |
@@ -30,22 +30,24 @@ The framework has **no actuator, pyro or deployment outputs**. Recovery is handl
 | Target | Zephyr board | Role |
 | --- | --- | --- |
 | WeAct Black Pill V2.x (STM32F411CEU6) | `blackpill_f411ce` | **Flight board.** 128 KB RAM, 512 KB flash; W25Q128 SPI flash soldered on the back footprint (SPI1 PA4-PA7 on V2.1+; MISO on PB4 on V2.0, check the revision) |
-| NUCLEO-F303K8 | `nucleo_f303k8` | Bench board with built-in debugger; backup flight board (16 KB RAM: reduced pre-launch buffer, see §6) |
+| NUCLEO-F303K8 | `nucleo_f303k8` | Bench board with built-in debugger; backup flight board (12 KB main RAM plus 4 KB CCM: no shell, reduced pre-launch buffer, see §6) |
 | NUCLEO-F411RE | `nucleo_f411re` | Bench board with the same MCU as the flight board |
 | NUCLEO-H723ZG | `nucleo_h723zg` | HIL playback host (separate small app in `tools/hil-host/`) |
-| Host | `native_sim` | Unit tests and recorded-flight replay |
+| Host | `native_sim/native/64` | Unit tests and recorded-flight replay. Linux only; on macOS use `tools/host-tests.sh` (Docker) |
 
 Board differences live in `boards/*.overlay` and `boards/*.conf`, never in application code.
 
 ## 4. Hardware
+
+Shopping list, flash soldering and wiring: [hardware.md](hardware.md).
 
 | Item | Purpose | Notes |
 | --- | --- | --- |
 | WeAct Black Pill (genuine WeAct, F411 not F401) | Flight MCU | |
 | W25Q128 (16 MB SPI NOR) | Flight log | Zephyr `jedec,spi-nor` driver |
 | Bosch BMP388 | Barometric altitude | Zephyr has an upstream `bosch,bmp388` sensor driver |
-| High-g accelerometer, ADXL375 (±200 g) | Boost acceleration | Check for an upstream Zephyr driver; if none, write one in `drivers/` using the sensor API |
-| 6-DoF IMU (LSM6DSOX or ICM-20948) | Low-g acceleration, gyro (logged only) | Upstream drivers exist for LSM6DSO-family parts; verify the exact part |
+| High-g accelerometer, ADXL375 (±200 g) | Boost acceleration | No driver in Zephyr 4.5.1: write one in `drivers/` using the sensor API |
+| 6-DoF IMU (LSM6DSOX) | Low-g acceleration, gyro (logged only) | Upstream `st,lsm6dso` driver; verify it accepts the DSOX. ICM-20948 has no driver in Zephyr 4.5.1 |
 | 1S LiPo 150-400 mAh, power switch, buzzer | Power and pad status | Buzzer beep codes for state, errors and battery level |
 
 ## 5. Architecture
@@ -105,7 +107,7 @@ Measure and record loop jitter, CPU load and stack high-water marks per thread; 
 
 - Fixed-size binary records: type, sequence number, timestamp, payload, CRC-16.
 - Record types: raw IMU, raw high-g, raw baro, state estimate, flight event, status/battery, and a reserved range for external modules.
-- Pre-launch ring buffer in RAM, flushed when BOOST is detected (about 2-5 s on the Black Pill; about 1-2 s on the F303K8).
+- Pre-launch ring buffer in RAM, flushed when BOOST is detected (target about 2-5 s on the Black Pill). On the F303K8, 1 s at 500 Hz and about 24 bytes per record is already 12 KB, all of its main RAM: use a lower rate, smaller records or a shorter window.
 - Rate schedule: full rate through BOOST and COAST, reduced after APOGEE, minimal after LANDED.
 - Power-loss tolerance: append-only, page-aligned writes; on boot, scan for the last valid record and resume; never erase a flight log automatically.
 - A header record per flight with firmware version, config hash, board and sensor IDs.
@@ -141,7 +143,9 @@ The framework is complete on its own. External Zephyr modules can add features w
 ```
 rocket-flight-computer/
   west.yml                  pins Zephyr and required modules
-  CMakeLists.txt  prj.conf  Kconfig
+  CMakeLists.txt  prj.conf  Kconfig  VERSION  sample.yaml
+  zephyr/module.yml         exposes lib/ and include/ to all builds
+  include/rfc/              public zbus channels and message types
   SCOPE.md  README.md  LICENSE
   boards/                   *.overlay, *.conf per target
   app/                      main, threads, zbus channel definitions, shell commands
@@ -152,7 +156,7 @@ rocket-flight-computer/
   sim/profiles/             flight profiles for tests and HIL
   tools/                    Python ground tools; hil-host/ (H723 app)
   docs/
-    design.md  results.md  safety.md  flights/
+    hardware.md  design.md  results.md  safety.md  flights/  images/
   .github/workflows/        build all targets, twister on native_sim, format/lint
 ```
 

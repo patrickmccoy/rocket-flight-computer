@@ -1,0 +1,25 @@
+# Lets twister build the application for every target and boot it on native_sim.
+sample:
+  name: Rocket flight computer
+common:
+  tags: rfc
+tests:
+  rfc.app:
+    platform_allow:
+      - blackpill_f411ce
+      - nucleo_f303k8
+      - nucleo_f411re
+      - nucleo_h723zg
+      - native_sim/native/64
+    integration_platforms:
+      - blackpill_f411ce
+      - nucleo_f303k8
+      - nucleo_f411re
+      - nucleo_h723zg
+      - native_sim/native/64
+    min_ram: 12 # the F303K8; twister assumes 16 otherwise
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+        - "rocket-flight-computer .* ready, phase PAD"

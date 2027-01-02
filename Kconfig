@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: MIT
+mainmenu "Rocket flight computer"
+
+menu "Flight computer application"
+
+config RFC_SAMPLE_RATE_HZ
+	int "Sampling tick rate (Hz)"
+	range 1 1000
+	default 500
+
+config RFC_SHELL
+	bool "Flight computer shell commands"
+	depends on SHELL
+	default y
+
+menu "Threads"
+
+comment "Lower number = higher priority. Keep sampling < estimator < logger < status."
+
+config RFC_SAMPLING_PRIORITY
+	int "Sampling thread priority"
+	default 2
+
+config RFC_ESTIMATOR_PRIORITY
+	int "Estimator and flight-state thread priority"
+	default 4
+
+config RFC_LOGGER_PRIORITY
+	int "Logger thread priority"
+	default 6
+
+config RFC_STATUS_PRIORITY
+	int "Status thread priority"
+	default 10
+
+config RFC_SAMPLING_STACK_SIZE
+	int "Sampling thread stack size"
+	default 1024
+
+config RFC_ESTIMATOR_STACK_SIZE
+	int "Estimator thread stack size"
+	default 1024
+
+config RFC_LOGGER_STACK_SIZE
+	int "Logger thread stack size"
+	default 1024
+
+config RFC_STATUS_STACK_SIZE
+	int "Status thread stack size"
+	default 768
+
+endmenu
+
+endmenu
+
+source "Kconfig.zephyr"
